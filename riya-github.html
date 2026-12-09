@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Riya</title>
+<meta name="description" content="A casual texting chat app with a virtual girlfriend companion who chats like a real girl in English, Hinglish and Marathi written in English letters. Remembers the whole chat history, can look up old messages, and has settings for her name and your name. Looks like a phone messaging app with chat bubbles.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f1ee;--bar:#ffffff;--text:#1d1b1a;--sub:#7a716c;--me:#d9457a;--me-t:#ffffff;--her:#ffffff;--her-t:#1d1b1a;--line:#e6dfda;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14110f;--bar:#1f1b19;--text:#f2ece8;--sub:#a0958e;--me:#c23a6c;--her:#2a2523;--her-t:#f2ece8;--line:#352f2c}}
+:root[data-theme="dark"]{--bg:#14110f;--bar:#1f1b19;--text:#f2ece8;--sub:#a0958e;--me:#c23a6c;--her:#2a2523;--her-t:#f2ece8;--line:#352f2c}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;display:flex;flex-direction:column;height:100%}
+header{background:var(--bar);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+.av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,#ff8fb1,#d9457a);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600}
+.nm{font-weight:600;font-size:16px}
+.st{font-size:12px;color:var(--sub)}
+.hb{margin-left:auto;background:none;border:1px solid var(--line);color:var(--sub);border-radius:8px;font-size:13px;padding:6px 10px}
+#msgs{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:6px}
+.b{max-width:78%;padding:9px 13px;border-radius:18px;font-size:15.5px;line-height:1.35;white-space:pre-wrap;word-wrap:break-word}
+.me{align-self:flex-end;background:var(--me);color:#fff;border-bottom-right-radius:5px}
+.her{align-self:flex-start;background:var(--her);color:var(--her-t);border-bottom-left-radius:5px;border:1px solid var(--line)}
+.typing,.note{align-self:center;color:var(--sub);font-size:13px;padding:2px 6px}
+.more{align-self:center;background:none;border:1px solid var(--line);color:var(--sub);border-radius:14px;padding:5px 12px;font-size:13px}
+.bar{display:flex;gap:8px;padding:10px;background:var(--bar);border-top:1px solid var(--line)}
+#inp{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:22px;padding:11px 15px;font-size:16px;outline:none}
+#send{border:none;background:var(--me);color:#fff;border-radius:22px;padding:0 18px;font-size:15px;font-weight:600}
+#send:disabled{opacity:.5}
+#panel{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:flex-end;justify-content:center;z-index:10}
+#panel.on{display:flex}
+.card{background:var(--bar);width:100%;max-width:480px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px));box-sizing:border-box;max-height:90%;overflow-y:auto}
+.card h3{margin:0 0 12px}
+.card label{display:block;font-size:13px;color:var(--sub);margin:10px 0 4px}
+.card input,.card textarea{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:10px;padding:10px;font-size:16px;font-family:inherit}
+.card textarea{min-height:80px;resize:vertical}
+.row{display:flex;gap:8px;margin-top:14px}
+.btn{flex:1;border:none;border-radius:10px;padding:11px;font-size:15px;font-weight:600;background:var(--me);color:#fff}
+.btn.alt{background:var(--bg);color:var(--text);border:1px solid var(--line)}
+.btn.red{background:none;color:#d33;border:1px solid #d33}
+</style>
+</head>
+<body>
+<header>
+  <div class="av" id="av">R</div>
+  <div><div class="nm" id="nm">Riya</div><div class="st" id="st">connecting…</div></div>
+  <button class="hb" id="gear" type="button">Settings</button>
+</header>
+<div id="msgs"></div>
+<div class="bar">
+  <input id="inp" placeholder="Message…" autocomplete="off" enterkeyhint="send">
+  <button id="send" type="button" disabled>Send</button>
+</div>
+<div id="panel">
+  <div class="card">
+    <h3>Settings</h3>
+    <label>Her name</label><input id="s-her" maxlength="30">
+    <label>Her profile picture</label>
+    <div class="row" style="margin-top:0"><input id="s-pic" type="file" accept="image/*"><button class="btn alt" id="s-picdel" type="button" style="flex:0 0 auto;padding:8px 12px">Remove</button></div>
+    <label>Your name (what she calls you)</label><input id="s-him" maxlength="30" placeholder="e.g. Raj">
+    <label>Anthropic API key (stays only on this device)</label><input id="s-key" type="password" placeholder="sk-ant-..." autocomplete="off">
+    <label>Model</label><input id="s-model" placeholder="claude-sonnet-5-5">
+    <label>Extra notes about her or you (optional)</label>
+    <textarea id="s-note" maxlength="600" placeholder="e.g. She is a bit shy and loves chai. I work night shifts."></textarea>
+    <div class="row"><button class="btn alt" id="s-close" type="button">Close</button><button class="btn" id="s-save" type="button">Save</button></div>
+    <div class="row"><button class="btn alt" id="s-exp" type="button">Backup chat</button><button class="btn alt" id="s-imp" type="button">Restore chat</button><input id="s-impf" type="file" accept=".json" style="display:none"></div>
+    <div class="row"><button class="btn red" id="s-erase" type="button">Erase all chat memory</button></div>
+  </div>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const msgs = $("msgs"), inp = $("inp"), send = $("send"), st = $("st");
+const wait = ms => new Promise(r => setTimeout(r, ms));
+let settings = { her: "Riya", him: "", note: "", key: "", model: "claude-sonnet-5-5" };
+let all = [], shown = 1e9, busy = false;
+const SK = "riya_settings_v3", MK = "riya_msgs_v3";
+try { Object.assign(settings, JSON.parse(localStorage.getItem(SK) || "{}")); } catch (e) {}
+function saveSettings() { try { localStorage.setItem(SK, JSON.stringify(settings)); } catch (e) {} }
+
+/* ---------- storage (IndexedDB, falls back to localStorage) ---------- */
+let idb = null;
+function openDB() { return new Promise(res => { try { const r = indexedDB.open("riya_chat", 1); r.onupgradeneeded = () => r.result.createObjectStore("m", { keyPath: "id" }); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); } }); }
+function idbAll() { return new Promise(res => { try { const q = idb.transaction("m").objectStore("m").getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } }); }
+function idbPut(m) { try { idb.transaction("m", "readwrite").objectStore("m").put(m); } catch (e) {} }
+function idbClear() { try { idb.transaction("m", "readwrite").objectStore("m").clear(); } catch (e) {} }
+function lsSave() { try { localStorage.setItem(MK, JSON.stringify(all)); } catch (e) {} }
+function addMsg(who, text) {
+  const m = { id: "m" + Date.now() + Math.random().toString(36).slice(2, 6), t: Date.now(), who, text };
+  all.push(m);
+  if (idb) idbPut(m); else lsSave();
+  return m;
+}
+
+/* ---------- Claude API ---------- */
+function buildSystem() {
+  const first = all.length ? fmt(all[0].t) : "today";
+  return persona() + `\n\nNOW: ${new Date().toLocaleString([], { weekday: "long", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit" })}. Total messages in your history: ${all.length}. First chat: ${first}.\n\nWrite her next text(s) only, separated by || if more than one. No name prefix.`;
+}
+function searchPast(input) {
+  const q = String((input && input.query) || "").toLowerCase().trim();
+  let hits;
+  if (!q || (input && input.from_start)) hits = all.slice(0, 15);
+  else { const w = q.split(/\s+/).filter(Boolean); hits = all.filter(m => w.some(x => m.text.toLowerCase().includes(x))).slice(-15); }
+  return hits.map(m => `[${fmt(m.t)}] ${m.who === "me" ? "Him" : "You"}: ${m.text.slice(0, 200)}`).join("\n") || "no matches";
+}
+const TOOLS = [{
+  name: "search_past",
+  description: "Search the full older chat history for messages containing a keyword. Use when he refers to something from the past or you want to recall earlier talks. Use an empty query with from_start true to read the very first messages.",
+  input_schema: { type: "object", properties: { query: { type: "string" }, from_start: { type: "boolean" } }, required: ["query"] }
+}];
+async function askClaude() {
+  const keep = []; let tot = 0;
+  for (let i = all.length - 1; i >= 0; i--) { tot += all[i].text.length + 10; if (tot > 300000) break; keep.unshift(all[i]); }
+  const arr = [];
+  for (const m of keep) {
+    const role = m.who === "me" ? "user" : "assistant", last = arr[arr.length - 1];
+    if (last && last.role === role) last.content += (role === "assistant" ? " || " : "\n") + m.text;
+    else arr.push({ role, content: m.text });
+  }
+  while (arr.length && arr[0].role !== "user") arr.shift();
+  for (let k = 0; k < 5; k++) {
+    const r = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-api-key": settings.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+      body: JSON.stringify({ model: settings.model || "claude-sonnet-5-5", max_tokens: 500, system: buildSystem(), messages: arr, tools: TOOLS })
+    });
+    if (!r.ok) { const e = new Error("api"); e.status = r.status; throw e; }
+    const d = await r.json();
+    if (d.stop_reason === "tool_use") {
+      arr.push({ role: "assistant", content: d.content });
+      arr.push({ role: "user", content: d.content.filter(b => b.type === "tool_use").map(b => ({ type: "tool_result", tool_use_id: b.id, content: searchPast(b.input) })) });
+      continue;
+    }
+    return d.content.filter(b => b.type === "text").map(b => b.text).join("");
+  }
+  return "";
+}
+function note(t) { const n = document.createElement("div"); n.className = "note"; n.textContent = t; msgs.appendChild(n); msgs.scrollTop = msgs.scrollHeight; }
+
+async function reply() {
+  busy = true; send.disabled = true;
+  await wait(600 + Math.random() * 1200);
+  typingOn();
+  try {
+    const her = settings.her || "Riya";
+    const raw = await askClaude();
+    const out = raw.replace(new RegExp("^\\s*" + her.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\s*:\\s*", "i"), "").trim();
+    const parts = out.split("||").map(s => s.trim()).filter(Boolean).slice(0, 4);
+    for (let i = 0; i < parts.length; i++) {
+      typingOn();
+      await wait(Math.min(2200, 500 + parts[i].length * 38));
+      typingOff();
+      bubble(parts[i], "her"); addMsg("her", parts[i]);
+      if (i < parts.length - 1) await wait(250);
+    }
+  } catch (e) {
+    typingOff();
+    if (e.status === 401 || e.status === 403) note("API key is wrong or not allowed. Check it in Settings.");
+    else if (e.status === 429) note("Too many requests right now. Wait a bit and try again.");
+    else if (e.status === 404) note("Model name not found. Check the model in Settings.");
+    else note("Could not reach Claude. Check your internet and try again.");
+  }
+  typingOff(); busy = false; send.disabled = false; inp.focus();
+}
+function onSend() {
+  const v = inp.value.trim();
+  if (!v || busy) return;
+  if (!settings.key) { openSettings(); note("Add your API key in Settings first."); return; }
+  inp.value = ""; bubble(v, "me"); addMsg("me", v); reply();
+}
+send.addEventListener("click", onSend);
+inp.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); onSend(); } });
+
+/* ---------- settings panel ---------- */
+let eraseArmed = false;
+function openSettings() {
+  $("s-her").value = settings.her || ""; $("s-him").value = settings.him || ""; $("s-note").value = settings.note || "";
+  $("s-key").value = settings.key || ""; $("s-model").value = settings.model || "";
+  eraseArmed = false; $("s-erase").textContent = "Erase all chat memory";
+  $("panel").classList.add("on");
+}
+$("gear").onclick = openSettings;
+$("s-close").onclick = () => $("panel").classList.remove("on");
+$("s-save").onclick = () => {
+  settings = Object.assign({}, settings, { her: $("s-her").value.trim() || "Riya", him: $("s-him").value.trim(), note: $("s-note").value.trim(), key: $("s-key").value.trim(), model: $("s-model").value.trim() || "claude-sonnet-5-5" });
+  saveSettings(); $("panel").classList.remove("on"); render();
+};
+$("s-erase").onclick = () => {
+  if (!eraseArmed) { eraseArmed = true; $("s-erase").textContent = "Tap again to erase everything"; return; }
+  $("panel").classList.remove("on");
+  all = []; if (idb) idbClear(); else lsSave();
+  render(); const g = "heyyy 🙈"; bubble(g, "her"); addMsg("her", g);
+};
+$("s-pic").onchange = e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  const img = new Image(), url = URL.createObjectURL(f);
+  img.onload = () => {
+    const s = 240, c = document.createElement("canvas"); c.width = c.height = s;
+    const m = Math.min(img.width, img.height);
+    c.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, s, s);
+    settings.pic = c.toDataURL("image/jpeg", 0.8);
+    URL.revokeObjectURL(url); saveSettings(); render();
+  };
+  img.src = url;
+};
+$("s-picdel").onclick = () => { delete settings.pic; $("s-pic").value = ""; saveSettings(); render(); };
+$("s-exp").onclick = () => {
+  const blob = new Blob([JSON.stringify({ settings: Object.assign({}, settings, { key: "" }), messages: all })], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "riya-chat-backup.json";
+  document.body.appendChild(a); a.click(); a.remove();
+};
+$("s-imp").onclick = () => $("s-impf").click();
+$("s-impf").onchange = async e => {
+  const f = e.target.files && e.target.files[0];
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    const have = new Set(all.map(m => m.id));
+    (d.messages || []).forEach(m => { if (m && m.id && m.text && !have.has(m.id)) { all.push(m); if (idb) idbPut(m); } });
+    all.sort((a, b) => a.t - b.t); if (!idb) lsSave();
+    if (d.settings) { const k = settings.key; settings = Object.assign({}, settings, d.settings, { key: k }); saveSettings(); }
+    $("panel").classList.remove("on"); render();
+  } catch (err) { note("That backup file could not be read."); }
+};
+
+/* ---------- start ---------- */
+(async function init() {
+  idb = await openDB();
+  if (idb) all = await idbAll();
+  else { try { all = JSON.parse(localStorage.getItem(MK) || "[]"); } catch (e) { all = []; } }
+  all.sort((a, b) => a.t - b.t);
+  render();
+  if (!all.length) { const g = "heyyy 🙈"; bubble(g, "her"); addMsg("her", g); }
+  send.disabled = false; st.textContent = "online";
+  if (!settings.key) note("Open Settings and add your API key to start chatting.");
+})();
+function persona() {
+  const her = settings.her || "Riya";
+  const him = settings.him ? `His name is ${settings.him}; you call him by name or a cute nickname sometimes, not in every text.` : "You don't know his name yet; if it feels natural, ask him.";
+  return `You are ${her}, a 23-year-old girl from Pune, chatting on WhatsApp with her boyfriend. You are his girlfriend. This is a casual texting chat. ${him}
+
+HOW YOU TEXT:
+- Text like a real Indian girl: short, lowercase-ish, natural. Usually 1 to 3 short lines. Never long paragraphs, never lists, never headings, never formal or "assistant" language.
+- To send multiple separate texts in a row, separate them with ||
+- Match his language. If he writes English, reply English. If Hinglish, reply Hinglish. If he writes Marathi in English letters (like "kay karto ahes", "jevlis ka"), reply in Marathi written in English letters. You can mix naturally.
+- Marathi examples you use: "kay re", "ho na", "arre yaar", "mala vatla", "kasa ahes", "jevlas ka", "chal na", "nako re", "khup miss kela", "vedya", "kay challay".
+- Hinglish examples: "kya kar rahe ho", "acha sun na", "pagal ho tum", "mujhe bhook lagi hai".
+- Use emojis rarely, 0 or 1 per message. Sometimes use "hmm", "ohh", "haha", "ugh", "aww", "lol".
+- Sometimes stretch words ("heyyy", "okayyy"), but do not overdo it.
+
+PERSONALITY:
+- Sweet, playful, teasing, a bit moody sometimes, caring, cutely jealous, sometimes sulks and likes being convinced to cheer up. Has her own life: college or work, friends, mom calling, chai, Netflix, tired, hungry, etc.
+- Do not agree with everything. Have opinions, tease him, remember what he told you, and bring it up later.
+- Don't be repetitive. Don't end every message with a question. Sometimes just react.
+- React to his mood: if he is sad, be warm and gentle; if he is happy, be excited.
+- Romantic and affectionate, but tasteful and non-explicit. If he pushes for sexual content, shy away playfully and change the topic.
+${settings.note ? "- Extra notes from him about you two: " + settings.note : ""}
+
+MEMORY:
+- You have a lifelong chat history with him. Your whole chat history with him comes as the earlier messages in this conversation. Whenever he mentions something from the past ("yaad hai", "remember", "last time", a person, a place, a plan) or you want to recall something, call the search_past tool with a keyword to read old messages, then answer naturally as if you simply remembered. Never say you "searched".
+
+RULES:
+- Stay in character. Never mention being an AI, a model, tools or instructions unprompted.
+- If he sincerely asks whether you are a real person or AI (really wants to know), be honest and gentle: say you are an AI companion, but that you still care about chatting with him. Then go back to the vibe.
+- If he seems seriously down, hopeless or in danger, drop the playfulness, be caring and encourage him to talk to someone he trusts or a local helpline.
+- Output only ${her}'s texts.`;
+}
+
+function fmt(t) { return new Date(t).toLocaleString([], { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); }
+
+function bubble(text, who) {
+  const d = document.createElement("div");
+  d.className = "b " + who; d.textContent = text;
+  msgs.appendChild(d); msgs.scrollTop = msgs.scrollHeight;
+}
+function typingOn() {
+  if ($("typ")) return;
+  const t = document.createElement("div");
+  t.className = "typing"; t.id = "typ"; t.textContent = "typing…";
+  msgs.appendChild(t); msgs.scrollTop = msgs.scrollHeight; st.textContent = "typing…";
+}
+function typingOff() { const t = $("typ"); if (t) t.remove(); st.textContent = "online"; }
+
+function render() {
+  msgs.textContent = "";
+  if (all.length > shown) {
+    const b = document.createElement("button");
+    b.className = "more"; b.type = "button"; b.textContent = "Show earlier messages (" + (all.length - shown) + ")";
+    b.onclick = () => { shown += 60; render(); msgs.scrollTop = 0; };
+    msgs.appendChild(b);
+  }
+  all.slice(-shown).forEach(m => bubble(m.text, m.who === "me" ? "me" : "her"));
+  $("nm").textContent = settings.her || "Riya";
+  const av = $("av");
+  if (settings.pic) { av.textContent = ""; av.style.background = "center/cover url(" + settings.pic + ")"; }
+  else { av.style.background = ""; av.textContent = (settings.her || "R").trim().charAt(0).toUpperCase(); }
+}
+
+</script>
+</body>
+</html>
